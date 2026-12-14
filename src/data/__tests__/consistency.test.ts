@@ -155,3 +155,16 @@ describe('sandbox', () => {
     expect(requestStats(sb.rows).successRate).toBe(1);
   });
 });
+
+describe('Ask AI (rule-based parser)', () => {
+  it('maps the four example prompts to filters', async () => {
+    const { parseAsk, matches } = await import('../filters');
+    const count = (q: string) => rows.filter((r) => matches(r, parseAsk(q).filters)).length;
+    const a = parseAsk('failed callbacks for loan agreements today').filters;
+    expect([a.stream, a.workflows, a.time]).toEqual(['callback', ['retail_loan'], 'today']);
+    expect(count('failed callbacks for loan agreements today')).toBe(376);
+    expect(count('invites that bounced')).toBe(96);
+    expect(count('requests that failed because of credits yesterday')).toBe(118);
+    expect(count('everything my developers need to fix')).toBe(49 + 52);
+  });
+});

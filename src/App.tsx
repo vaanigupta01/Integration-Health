@@ -1,122 +1,57 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { AnimatePresence, motion } from 'framer-motion';
+import { useEffect, useMemo } from 'react';
+import { EventDrawer } from './components/EventDrawer';
+import { BulkRunProvider } from './components/IssueActions';
+import { IssueDrawer } from './components/IssueDrawer';
+import { Header, MobileNav, Sidebar, Toasts } from './components/Shell';
+import { liveIssues } from './data/selectors';
+import { useRoute } from './lib/router';
+import { About } from './pages/About';
+import { Activity } from './pages/Activity';
+import { Alerts } from './pages/Alerts';
+import { Overview } from './pages/Overview';
+import { StoreProvider, useStore } from './state/store';
+import { UiProvider } from './state/ui';
 
-function App() {
-  const [count, setCount] = useState(0)
+const TITLES = { overview: 'Overview', activity: 'Activity', alerts: 'Alerts', about: 'About' } as const;
 
+function Layout() {
+  const route = useRoute();
+  const { prod } = useStore();
+  const openIssues = useMemo(() => liveIssues(prod.rows).filter((i) => !i.resolved).length, [prod.rows]);
+  useEffect(() => { document.title = `${TITLES[route.page]} · Integration Health`; window.scrollTo({ top: 0 }); }, [route.page]);
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+    <div className="flex min-h-screen">
+      <Sidebar page={route.page} openIssues={openIssues} />
+      <div className="min-w-0 flex-1">
+        <Header title={TITLES[route.page]} />
+        <div className="md:hidden pt-3"><MobileNav page={route.page} /></div>
+        <main className="mx-auto w-full max-w-[1400px] px-4 md:px-8 py-6 md:py-7 pb-24">
+          <AnimatePresence mode="wait">
+            <motion.div key={route.page} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}>
+              {route.page === 'overview' && <Overview />}
+              {route.page === 'activity' && <Activity route={route} />}
+              {route.page === 'alerts' && <Alerts />}
+              {route.page === 'about' && <About />}
+            </motion.div>
+          </AnimatePresence>
+        </main>
+      </div>
+      <EventDrawer />
+      <IssueDrawer />
+      <Toasts />
+    </div>
+  );
 }
 
-export default App
+export default function App() {
+  return (
+    <StoreProvider>
+      <UiProvider>
+        <BulkRunProvider>
+          <Layout />
+        </BulkRunProvider>
+      </UiProvider>
+    </StoreProvider>
+  );
+}
