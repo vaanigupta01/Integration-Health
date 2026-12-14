@@ -143,14 +143,16 @@ function Digest() {
       <div className="flex flex-wrap items-center gap-2 px-5 py-3.5 border-b border-ink-150">
         <h2 id="digest-h" className="font-display text-[15.5px] font-bold tracking-[-0.01em]">Daily digest preview</h2>
         <AIBadge prod="An LLM writes a short summary of the day from the same numbers and issues shown here, in the voice of an ops update. Every number links back to its rows." />
-        <span className="ml-auto text-[12px] text-ink-500">Tomorrow 09:00 → ops head</span>
+        <span className="ml-auto text-[12px] text-ink-500">Sent daily at 09:00 to the ops head</span>
       </div>
       <AnimatePresence initial={false}>
         {show && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="p-5">
             <div className="rounded-2xl bg-gradient-to-br from-accent-700 via-accent to-[#7c4ddb] p-4 text-white">
-              <div className="text-[11.5px] font-medium text-white/70">Integration health · 24 hours to {fmtWhen(NOW)}</div>
-              <div className="mt-1 font-display text-[18px] font-bold leading-snug tracking-[-0.01em]">{atRisk ? `Good morning. ${critical} things need you today, and one is critical.` : 'Good morning. Nothing critical is open.'}</div>
+              <div className="text-[11.5px] font-medium text-white/70">Last 24 hours · Yesterday 15:00 → Today 15:00</div>
+              <div className="mt-1 font-display text-[18px] font-bold leading-snug tracking-[-0.01em]">{atRisk
+                  ? <><span className="block">Good morning.</span><span className="block">{critical} things need you today, and one is critical.</span></>
+                  : 'Good morning. Nothing critical is open.'}</div>
               <div className="mt-3 grid grid-cols-3 gap-2">
                 {stats.map((x) => (
                   <div key={x.label} className="rounded-xl bg-white/12 px-2.5 py-2 ring-1 ring-inset ring-white/15">

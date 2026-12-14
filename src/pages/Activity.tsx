@@ -132,9 +132,9 @@ export function Activity({ route }: { route: Route }) {
             <tr className="font-display text-left text-[12px] font-semibold text-ink-500">
               <th className="w-[44px] rounded-l-xl bg-gradient-to-r from-accent-50 to-[#f6f4ff] pl-3 py-2.5"><Checkbox label="Select page" checked={allOnPage} indeterminate={!allOnPage && someOnPage} onChange={(v) => setSel((s) => { const n = new Set(s); view.forEach((r) => (v ? n.add(r.id) : n.delete(r.id))); return n; })} /></th>
               <th className="w-[124px] bg-[#f6f4ff] px-2 py-2.5 font-semibold">Time</th>
-              <th className="w-[176px] bg-[#f6f4ff] px-2 py-2.5 font-semibold">Stream · workflow</th>
-              <th className="w-[160px] bg-[#f6f4ff] px-2 py-2.5 font-semibold">Document / IRN</th>
-              <th className="w-[128px] bg-[#f7f3fe] px-2 py-2.5 font-semibold">Status</th>
+              <th className="w-[136px] bg-[#f6f4ff] px-2 py-2.5 font-semibold">Status</th>
+              <th className="w-[168px] bg-[#f6f4ff] px-2 py-2.5 font-semibold">Document / IRN</th>
+              <th className="hidden xl:table-cell w-[150px] bg-[#f7f3fe] px-2 py-2.5 font-semibold">Workflow</th>
               <th className="bg-[#f7f3fe] px-2 py-2.5 font-semibold">Reason</th>
               <th className="w-[96px] bg-[#f8f2fc] px-2 py-2.5 font-semibold text-right xl:rounded-none rounded-r-xl pr-3 xl:pr-2">Attempts</th>
               <th className="hidden xl:table-cell w-[140px] rounded-r-xl bg-gradient-to-r from-[#f8f2fc] to-[#fdf2f8] px-2 pr-3 py-2.5 font-semibold">Who acts</th>
@@ -221,11 +221,11 @@ function Row({ r, selected, onSelect, onOpen }: { r: EventRow; selected: boolean
       <td className="pl-3 py-2.5 first:rounded-l-xl" onClick={(e) => e.stopPropagation()}><Checkbox label={`Select ${r.irn}`} checked={selected} onChange={onSelect} /></td>
       <td className="px-2 py-2.5 whitespace-nowrap tnum text-ink-600 text-[12.5px] truncate">{fmtWhen(r.ts)}</td>
       <td className="px-2 py-2.5">
-        <span className={cx('inline-flex items-center gap-1 rounded-md px-1.5 py-[1px] text-[11.5px] font-semibold', S.chip)}><S.Icon size={11} strokeWidth={2.4} />{r.stream === 'request' ? 'Request' : r.stream === 'callback' ? 'Callback' : 'Invite'}</span>
-        <div className="mt-0.5 truncate text-[12px] text-ink-600">{WF[r.workflow].name}</div>
+        <StatusPill status={r.status} stream={r.stream} />
+        <div><span className={cx('mt-1 inline-flex items-center gap-1 rounded-md px-1.5 py-[1px] text-[11px] font-semibold', S.chip)}><S.Icon size={11} strokeWidth={2.4} />{r.stream === 'request' ? 'API request' : r.stream === 'callback' ? 'Callback' : 'Signer invite'}</span></div>
       </td>
-      <td className="px-2 py-2.5"><div className="truncate font-medium tnum text-ink-900">{r.documentId ?? <span className="font-normal italic text-ink-400">not created</span>}</div><div className="truncate text-[11.5px] tnum text-ink-500">{r.irn}</div></td>
-      <td className="px-2 py-2.5"><StatusPill status={r.status} stream={r.stream} /></td>
+      <td className="px-2 py-2.5"><div className="truncate font-medium tnum text-ink-900">{r.documentId ?? <span className="font-normal italic text-ink-400">not created</span>}</div><div className="truncate text-[11.5px] tnum text-ink-500">{r.irn}</div><div className="xl:hidden truncate text-[11.5px] text-ink-500">{WF[r.workflow].name}</div></td>
+      <td className="hidden xl:table-cell px-2 py-2.5 text-[12.5px] text-ink-700"><div className="line-clamp-2">{WF[r.workflow].name}</div></td>
       <td className="px-2 py-2.5"><Reason r={r} /></td>
       <td className="px-2 py-2.5 text-right pr-3 xl:pr-2"><Attempts r={r} /></td>
       <td className="hidden xl:table-cell px-2 pr-3 py-2.5">{who === '—' ? <span className="text-ink-300">—</span> : <span className={cx('inline-block max-w-full truncate rounded-full px-2 py-[2px] text-[11.5px] font-semibold', WHO_CHIP[who] ?? 'bg-ink-100 text-ink-600')}>{who}</span>}</td>

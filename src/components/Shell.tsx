@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { Activity, BellRing, CheckCircle2, Info, LayoutDashboard, PanelLeftClose, PanelLeftOpen, RefreshCw, X } from 'lucide-react';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ACCOUNT } from '../data/constants';
 import { type Page } from '../lib/router';
 import { useStore } from '../state/store';
@@ -45,12 +45,25 @@ export function useSidebar() {
   return [open, setOpen] as const;
 }
 
-export function Sidebar({ page, openIssues, open, onToggle }: { page: Page; openIssues: number; open: boolean; onToggle: () => void }) {
+export function Sidebar({ page, openIssues, open: pinned, onToggle }: { page: Page; openIssues: number; open: boolean; onToggle: () => void }) {
   const { env, rules } = useStore();
   const activeRules = rules.filter((r) => r.on).length;
+  // Collapsed sidebar peeks open on hover, after a short pause so passing the cursor over it doesn't flicker.
+  // It floats over the page instead of pushing it, so tables don't reflow under the cursor.
+  const [peek, setPeek] = useState(false);
+  const timer = useRef<number | undefined>(undefined);
+  const enter = () => { if (pinned) return; window.clearTimeout(timer.current); timer.current = window.setTimeout(() => setPeek(true), 220); };
+  const leave = () => { window.clearTimeout(timer.current); setPeek(false); };
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  useEffect(() => { if (pinned) setPeek(false); }, [pinned]);
+  const open = pinned || peek;
   return (
+    <motion.div initial={false} animate={{ width: pinned ? 228 : 68 }} transition={{ type: 'spring', stiffness: 380, damping: 38 }}
+      className="hidden md:block shrink-0 sticky top-0 h-screen z-40">
     <motion.aside initial={false} animate={{ width: open ? 228 : 68 }} transition={{ type: 'spring', stiffness: 380, damping: 38 }}
-      className="hidden md:flex shrink-0 flex-col border-r border-white/60 bg-white/65 backdrop-blur-xl sticky top-0 h-screen z-40 overflow-hidden">
+      onMouseEnter={enter} onMouseLeave={leave}
+      className={cx('absolute inset-y-0 left-0 flex flex-col border-r border-white/60 backdrop-blur-xl overflow-hidden transition-[background-color,box-shadow] duration-200',
+        peek ? 'bg-white/95 shadow-[8px_0_32px_-8px_rgb(59_63_182/0.22)]' : 'bg-white/65')}>
       <div className={cx('flex items-center pt-4 pb-5', open ? 'px-4' : 'px-[18px]')}><Brand compact={!open} /></div>
       <nav aria-label="Main" className="px-2.5 space-y-1">
         {NAV.map(({ page: p, label, Icon }) => {
@@ -79,12 +92,13 @@ export function Sidebar({ page, openIssues, open, onToggle }: { page: Page; open
             Would sit in the Leegality dashboard next to Documents and Workflows. Prototype with synthetic data.
           </div>
         )}
-        <button onClick={onToggle} aria-label={open ? 'Collapse sidebar' : 'Expand sidebar'} aria-expanded={open}
+        <button onClick={() => { setPeek(false); onToggle(); }} aria-label={pinned ? 'Collapse sidebar' : peek ? 'Keep sidebar open' : 'Expand sidebar'} aria-expanded={pinned}
           className={cx('flex h-10 items-center gap-3 rounded-xl text-[13px] font-medium text-ink-500 hover:bg-white hover:text-ink-900 transition-colors', open ? 'w-full px-3' : 'w-[46px] justify-center')}>
-          {open ? <PanelLeftClose size={18} /> : <PanelLeftOpen size={18} />}{open && 'Collapse'}
+          {pinned ? <PanelLeftClose size={18} /> : <PanelLeftOpen size={18} />}{open && (pinned ? 'Collapse' : 'Keep open')}
         </button>
       </div>
     </motion.aside>
+    </motion.div>
   );
 }
 
