@@ -18,12 +18,12 @@ const TITLES = { overview: 'Overview', activity: 'Activity', alerts: 'Alerts', a
 function Layout() {
   const route = useRoute();
   const { prod } = useStore();
-  const [sideOpen, setSideOpen] = useSidebar();
+  const [sideOpen, toggleSide] = useSidebar();
   const openIssues = useMemo(() => liveIssues(prod.rows).filter((i) => !i.resolved).length, [prod.rows]);
   useEffect(() => { document.title = `${TITLES[route.page]} · Integration Health`; window.scrollTo({ top: 0 }); }, [route.page]);
   return (
     <div className="flex min-h-screen">
-      <Sidebar page={route.page} openIssues={openIssues} open={sideOpen} onToggle={() => setSideOpen((o) => !o)} />
+      <Sidebar page={route.page} openIssues={openIssues} open={sideOpen} onToggle={toggleSide} />
       <div className="min-w-0 flex-1">
         <Header title={TITLES[route.page]} />
         <div className="md:hidden pt-3"><MobileNav page={route.page} /></div>

@@ -48,3 +48,19 @@ export function maskPhone(p: string) {
 /** Time the demo thinks it is when a human acts: the frozen 15:00 plus real seconds since page load. */
 const loadedAt = Date.now();
 export const actionNow = () => NOW + Math.min(Date.now() - loadedAt, 50 * MIN);
+
+/**
+ * The dashboard speaks to the client ("your server"). A support ticket is the client
+ * speaking to Leegality, so the same text is rewritten in the client's voice
+ * ("our server"), and Leegality's own "we" becomes "Leegality".
+ */
+export function clientVoice(text: string): string {
+  return text
+    .replace(/\bwhen we tried\b/g, 'when Leegality tried')
+    .replace(/\bwe\b/g, 'Leegality')
+    .replace(/\bdo not resend them, or you may create duplicates\b/g, 'we are not resending them, to avoid duplicates')
+    .replace(/\bYour\b/g, 'Our')
+    .replace(/\byour\b/g, 'our')
+    .replace(/\byou\b/g, 'we')
+    .replace(/\bYou\b/g, 'We');
+}

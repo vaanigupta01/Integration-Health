@@ -7,7 +7,7 @@ import { ACCOUNT, API_ENDPOINT, WF } from '../data/constants';
 import { ISSUE_BY_ID } from '../data/issues';
 import type { EventRow } from '../data/types';
 import { download, eventLog, plainReason, rowKind, whoActs } from '../lib/export';
-import { fmtIso, fmtWhen, maskEmail, maskPhone } from '../lib/format';
+import { clientVoice, fmtIso, fmtWhen, maskEmail, maskPhone } from '../lib/format';
 import { STREAM_META } from '../pages/Overview';
 import { useStore } from '../state/store';
 import { useUi } from '../state/ui';
@@ -323,7 +323,7 @@ function draftTicket(r: EventRow, rows: EventRow[]) {
   const subject = issue ? `[${ACCOUNT.short}] ${issue.title}` : `[${ACCOUNT.short}] ${plainReason(r)} (${r.irn})`;
   const tried = r.attempts.filter((a) => !a.scheduled).map((a) => `- ${fmtWhen(a.at, true)}: ${r.stream === 'invite' ? a.code : `HTTP ${a.code}`}${a.note ? ` (${a.note})` : ''}`).join('\n');
   const body = `Summary
-${issue ? issue.whatHappened : c?.explanation ?? plainReason(r)}
+${clientVoice(issue ? issue.whatHappened : c?.explanation ?? plainReason(r))}
 
 Account: ${ACCOUNT.name} · Production
 Workflow: ${WF[r.workflow].name} (profileId ${WF[r.workflow].profileId})

@@ -38,11 +38,22 @@ export function Brand({ compact }: { compact?: boolean }) {
   );
 }
 
-/** Collapsed by default: the rail only needs four icons. Remembered per browser. */
+const SIDEBAR_KEY = 'ih.sidebar.v2';
+
+/**
+ * Expanded by default on wide screens so page names are visible; collapsed below 1280px.
+ * Only an explicit click is remembered, so the default still applies to anyone who hasn't chosen.
+ */
 export function useSidebar() {
-  const [open, setOpen] = useState(() => { try { return localStorage.getItem('ih.sidebar') === 'open'; } catch { return false; } });
-  useEffect(() => { try { localStorage.setItem('ih.sidebar', open ? 'open' : 'closed'); } catch { /* ignore */ } }, [open]);
-  return [open, setOpen] as const;
+  const [open, setOpen] = useState(() => {
+    try { const saved = localStorage.getItem(SIDEBAR_KEY); if (saved) return saved === 'open'; } catch { /* ignore */ }
+    return window.innerWidth >= 1280;
+  });
+  const toggle = () => setOpen((o) => {
+    try { localStorage.setItem(SIDEBAR_KEY, o ? 'closed' : 'open'); } catch { /* ignore */ }
+    return !o;
+  });
+  return [open, toggle] as const;
 }
 
 export function Sidebar({ page, openIssues, open: pinned, onToggle }: { page: Page; openIssues: number; open: boolean; onToggle: () => void }) {

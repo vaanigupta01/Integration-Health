@@ -360,7 +360,7 @@ function RateCell({ r, threshold = 0.95 }: { r: number; threshold?: number }) {
   return (
     <div className="flex items-center justify-end gap-2.5">
       <span className="hidden lg:block h-1.5 w-16 overflow-hidden rounded-full bg-ink-100">
-        <span className={cx('block h-full rounded-full', bad ? 'bg-fail-fill' : warn ? 'bg-prog-fill' : 'bg-ok-fill')} style={{ width: `${Math.min(1, Math.max(0.04, (r - 0.8) / 0.2)) * 100}%` }} />
+        <span className={cx('block h-full rounded-full', bad ? 'bg-fail-fill' : warn ? 'bg-prog-fill' : 'bg-ok-fill')} style={{ width: `${Math.min(1, Math.max(0, r)) * 100}%` }} />
       </span>
       <span className={cx('tnum w-[52px] text-right', bad ? 'font-semibold text-fail' : 'text-ink-800')}>{pct(r)}</span>
     </div>

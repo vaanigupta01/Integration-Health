@@ -20,7 +20,7 @@ export function About() {
       <Card title="Try the 2-minute demo" icon={<PlayCircle size={16} className="text-accent" />}>
         <ol className="space-y-2">
           {[
-            ['Overview', 'See 900 failures grouped into 9 issues; the critical one is pinned on top.', '#/overview'],
+            ['Overview', 'See 900 failures grouped into 8 issues, plus 1 speed issue; the critical one is pinned on top.', '#/overview'],
             ['Fix ISS-1', 'Click “Fix it” → Update URL on 412 documents → Redeliver 376 callbacks. Documents at risk goes from 97 to 0.', '#/overview'],
             ['Activity', 'Ask AI: “everything my developers need to fix”, open a row, switch to the Developer tab, draft a support ticket.', '#/activity'],
             ['Alerts', 'Send a test alert and read tomorrow’s digest, which rewrites itself as you fix issues.', '#/alerts'],
