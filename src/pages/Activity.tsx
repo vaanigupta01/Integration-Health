@@ -324,7 +324,8 @@ function usePopover() {
     setPos({ x: Math.min(r.left, window.innerWidth - 290), y: r.bottom + 6 });
     const close = (e: MouseEvent) => { if (!pop.current?.contains(e.target as Node) && !btn.current?.contains(e.target as Node)) setOpen(false); };
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { setOpen(false); btn.current?.focus(); } };
-    const scroll = () => setOpen(false);
+    // Close when the page scrolls (the menu is pinned to the button), but not when the menu's own list scrolls.
+    const scroll = (e: Event) => { if (!pop.current?.contains(e.target as Node)) setOpen(false); };
     document.addEventListener('mousedown', close); document.addEventListener('keydown', esc); window.addEventListener('scroll', scroll, true);
     return () => { document.removeEventListener('mousedown', close); document.removeEventListener('keydown', esc); window.removeEventListener('scroll', scroll, true); };
   }, [open]);
@@ -349,14 +350,14 @@ function MultiChip<T extends string>({ label, options, values, onChange }: { lab
       </ChipButton>
       {p.open && createPortal(
         <div ref={p.pop} style={{ left: p.pos.x, top: p.pos.y }} className="fixed z-50 w-[280px] rounded-xl bg-white p-1.5 shadow-pop" role="listbox" aria-multiselectable aria-label={label}>
-          <div className="max-h-[320px] overflow-y-auto scrollbar-thin">
+          <div style={{ maxHeight: Math.max(160, Math.min(320, window.innerHeight - p.pos.y - 24)) }} className="overflow-y-auto overscroll-contain scrollbar-thin">
             {options.map((o) => {
               const on = values.includes(o.value);
               return (
                 <button key={o.value} role="option" aria-selected={on} onClick={() => onChange(on ? values.filter((v) => v !== o.value) : [...values, o.value])}
                   className="flex w-full items-start gap-2 rounded-lg px-2 py-1.5 text-left text-[13px] hover:bg-ink-50">
                   <span className={cx('mt-[2px] grid size-4 shrink-0 place-items-center rounded border', on ? 'border-accent bg-accent text-white' : 'border-ink-300')}>{on && <Check size={11} strokeWidth={3} />}</span>
-                  <span className="min-w-0"><span className="block text-ink-800">{o.label}</span>{o.hint && <span className="block font-mono text-[10.5px] text-ink-400 truncate">{o.hint}</span>}</span>
+                  <span className="min-w-0"><span className="block text-ink-800">{o.label}</span>{o.hint && <span className="block text-[11px] text-ink-400 truncate">{o.hint}</span>}</span>
                 </button>
               );
             })}
