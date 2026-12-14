@@ -1,4 +1,4 @@
-import { Bot, Check, FileText, RotateCcw, ShieldCheck } from 'lucide-react';
+import { Bot, Check, PlayCircle, Rocket, RotateCcw, ShieldCheck, Target } from 'lucide-react';
 import { PageTitle } from '../components/Shell';
 import { Button } from '../components/ui';
 import { KIND_EXPLAIN } from '../data/catalog';
@@ -15,6 +15,20 @@ export function About() {
       <Card title="The problem">
         <blockquote className="border-l-2 border-accent pl-3 text-[14px] italic text-ink-700">“Our tech team tells us integrations fail silently. We don’t get notified, but later we find transactions missing. Ops gets blindsided.”</blockquote>
         <p className="mt-3">Today a failure shows up hours or days later as an escalation. Nothing tells ops <i>that</i> something broke, <i>what kind</i> of break it was, or <i>who</i> should fix it. This page answers that in three seconds.</p>
+      </Card>
+
+      <Card title="Try the 2-minute demo" icon={<PlayCircle size={16} className="text-accent" />}>
+        <ol className="space-y-2">
+          {[
+            ['Overview', 'See 900 failures grouped into 9 issues; the critical one is pinned on top.', '#/overview'],
+            ['Fix ISS-1', 'Click “Fix it” → Update URL on 412 documents → Redeliver 376 callbacks. Documents at risk goes from 97 to 0.', '#/overview'],
+            ['Activity', 'Ask AI: “everything my developers need to fix”, open a row, switch to the Developer tab, draft a support ticket.', '#/activity'],
+            ['Alerts', 'Send a test alert and read tomorrow’s digest, which rewrites itself as you fix issues.', '#/alerts'],
+          ].map(([t, d, href], i) => (
+            <li key={t} className="flex gap-3"><span className="grid size-6 shrink-0 place-items-center rounded-full bg-accent text-[12px] font-semibold text-white tnum">{i + 1}</span><span><a href={href} className="font-semibold text-accent hover:underline">{t}</a> <span className="text-ink-600">{d}</span></span></li>
+          ))}
+        </ol>
+        <p className="mt-3 text-[12.5px] text-ink-500">Use Reset demo (top right) to start again. Source code and the consistency tests: <a href="https://github.com/vaanigupta01/integration-health" target="_blank" rel="noreferrer" className="font-medium text-accent hover:underline">github.com/vaanigupta01/integration-health</a></p>
       </Card>
 
       <Card title="A “missing transaction” is one of four things">
@@ -84,14 +98,31 @@ export function About() {
         </ul>
       </Card>
 
-      <Card title="Notes" icon={<FileText size={16} className="text-ink-500" />}>
-        <div className="flex flex-wrap gap-2">
-          <a href="#/about" onClick={(e) => e.preventDefault()} className="rounded-lg bg-ink-50 px-3 py-2 text-[13px] font-medium text-ink-700 ring-1 ring-ink-200">Part 1: problem analysis (link to be added)</a>
-          <a href="#/about" onClick={(e) => e.preventDefault()} className="rounded-lg bg-ink-50 px-3 py-2 text-[13px] font-medium text-ink-700 ring-1 ring-ink-200">Part 2: product note (link to be added)</a>
+      <Card title="How I’d know it works" icon={<Target size={16} className="text-accent" />}>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          {[
+            ['Time to detect', 'From first failure to someone knowing. Today: hours or days, via escalation. Target: under 5 minutes (ISS-1 here: 4).'],
+            ['Time to recover', 'From detection to every affected document back in sync. Target: same day, mostly self-serve.'],
+            ['“Missing transaction” escalations', 'Tickets where a client finds a signed document their system never recorded. Should trend towards zero.'],
+            ['Self-serve fix rate', 'Share of issues closed by the client’s own team without a support ticket. Tickets that are raised arrive pre-filled.'],
+          ].map(([t, d]) => (
+            <div key={t} className="rounded-xl bg-ink-50 p-3.5"><div className="text-[13.5px] font-semibold text-ink-900">{t}</div><div className="text-[13px] text-ink-600">{d}</div></div>
+          ))}
         </div>
+        <p className="mt-3 text-[13px] text-ink-500">Guardrail metrics: duplicate documents from retries (must stay at 0, enforced by idempotency keys) and alert noise (rules ignored or muted).</p>
       </Card>
 
-      <p className="mt-6 text-[12px] text-ink-400">Not affiliated with or endorsed by Leegality. Built as a take-home prototype with synthetic data. The demo story: open ISS-1 on Overview → Update URL → Redeliver → watch documents at risk go from 97 to 0.</p>
+      <Card title="What I’d build next" icon={<Rocket size={16} className="text-accent" />}>
+        <ul className="list-disc pl-5 space-y-1.5">
+          <li><b>Webhook URL change safety:</b> when an admin edits a workflow’s webhook URL, offer to update in-flight documents in the same step, and ping the new URL first. This would have prevented ISS-1 entirely.</li>
+          <li><b>Role-based permissions on integration settings:</b> who can change webhook URLs and tokens, with an audit trail (complaint #8).</li>
+          <li><b>Token expiry warnings</b> 7 days ahead, per token, to the developer who created it (ISS-4).</li>
+          <li><b>Stamp inventory runway</b>, like credit runway: alert before a series runs out (ISS-2).</li>
+          <li><b>A health API and Slack app</b> so clients pipe this into their own monitoring tools instead of opening another dashboard.</li>
+        </ul>
+      </Card>
+
+      <p className="mt-6 text-[12px] text-ink-400">Not affiliated with or endorsed by Leegality. Built as a take-home prototype with synthetic data.</p>
     </div>
   );
 }
