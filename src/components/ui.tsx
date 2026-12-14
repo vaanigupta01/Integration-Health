@@ -245,7 +245,7 @@ export function SectionTitle({ children, right, sub }: { children: ReactNode; ri
   return (
     <div className="flex flex-wrap items-end justify-between gap-3 mb-3">
       <div>
-        <h2 className="text-[14.5px] font-semibold text-ink-900 flex items-center gap-2">{children}</h2>
+        <h2 className="font-display text-[15.5px] font-bold tracking-[-0.01em] text-ink-900 flex items-center gap-2">{children}</h2>
         {sub && <p className="text-[12.5px] text-ink-500 mt-0.5">{sub}</p>}
       </div>
       {right}

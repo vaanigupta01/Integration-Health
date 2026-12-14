@@ -126,24 +126,25 @@ export function Activity({ route }: { route: Route }) {
         {sel.size > 0 && allOnPage && filtered.length > view.length && sel.size < filtered.length && (
           <div className="bg-accent-50 px-4 py-2 text-[12.5px] text-ink-700 border-b border-accent/10">All {view.length} on this page selected. <button className="font-semibold text-accent hover:underline" onClick={() => setSel(new Set(filtered.map((r) => r.id)))}>Select all {num(filtered.length)} matching</button></div>
         )}
-        <table className="w-full text-[13px] hidden md:table">
+        <div className="hidden md:block px-2 pt-2">
+        <table className="w-full table-fixed border-separate border-spacing-0 text-[13px]">
           <thead>
-            <tr className="border-b border-ink-150 bg-ink-50 text-left text-[11.5px] font-medium uppercase tracking-[0.04em] text-ink-500">
-              <th className="w-10 pl-4 py-2"><Checkbox label="Select page" checked={allOnPage} indeterminate={!allOnPage && someOnPage} onChange={(v) => setSel((s) => { const n = new Set(s); view.forEach((r) => (v ? n.add(r.id) : n.delete(r.id))); return n; })} /></th>
-              <th className="px-2 py-2 font-medium">Time</th>
-              <th className="px-2 py-2 font-medium">Stream</th>
-              <th className="px-2 py-2 font-medium hidden lg:table-cell">Workflow</th>
-              <th className="px-2 py-2 font-medium">Document / IRN</th>
-              <th className="px-2 py-2 font-medium">Status</th>
-              <th className="px-2 py-2 font-medium">Reason</th>
-              <th className="px-2 py-2 font-medium text-right">Attempts</th>
-              <th className="px-2 pr-4 py-2 font-medium hidden xl:table-cell">Who acts</th>
+            <tr className="font-display text-left text-[12px] font-semibold text-ink-500">
+              <th className="w-[44px] rounded-l-xl bg-gradient-to-r from-accent-50 to-[#f6f4ff] pl-3 py-2.5"><Checkbox label="Select page" checked={allOnPage} indeterminate={!allOnPage && someOnPage} onChange={(v) => setSel((s) => { const n = new Set(s); view.forEach((r) => (v ? n.add(r.id) : n.delete(r.id))); return n; })} /></th>
+              <th className="w-[124px] bg-[#f6f4ff] px-2 py-2.5 font-semibold">Time</th>
+              <th className="w-[176px] bg-[#f6f4ff] px-2 py-2.5 font-semibold">Stream · workflow</th>
+              <th className="w-[160px] bg-[#f6f4ff] px-2 py-2.5 font-semibold">Document / IRN</th>
+              <th className="w-[128px] bg-[#f7f3fe] px-2 py-2.5 font-semibold">Status</th>
+              <th className="bg-[#f7f3fe] px-2 py-2.5 font-semibold">Reason</th>
+              <th className="w-[96px] bg-[#f8f2fc] px-2 py-2.5 font-semibold text-right xl:rounded-none rounded-r-xl pr-3 xl:pr-2">Attempts</th>
+              <th className="hidden xl:table-cell w-[140px] rounded-r-xl bg-gradient-to-r from-[#f8f2fc] to-[#fdf2f8] px-2 pr-3 py-2.5 font-semibold">Who acts</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-ink-150">
+          <tbody>
             {view.map((r) => <Row key={r.id} r={r} selected={sel.has(r.id)} onSelect={(v) => setSel((s) => { const n = new Set(s); v ? n.add(r.id) : n.delete(r.id); return n; })} onOpen={() => openEvent(r.id)} />)}
           </tbody>
         </table>
+        </div>
         {/* mobile cards */}
         <ul className="md:hidden divide-y divide-ink-150">
           {view.map((r) => <MobileRow key={r.id} r={r} onOpen={() => openEvent(r.id)} />)}
@@ -183,8 +184,8 @@ function Reason({ r }: { r: EventRow }) {
   const k = rowKind(r);
   return (
     <div className="min-w-0">
-      <div className={cx('truncate', r.status === 'succeeded' ? 'text-ink-500' : 'text-ink-800')}>{plainReason(r)}</div>
-      {k && <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-ink-500"><span className="shrink-0 whitespace-nowrap rounded bg-ink-100 px-1 py-[0.5px] font-medium text-ink-600">{KIND_LABEL[k]}</span>{r.cause && <span className="font-mono truncate">{CATALOG[r.cause].code}</span>}</div>}
+      <div className={cx('truncate', r.status === 'succeeded' ? 'text-ink-500' : 'font-medium text-ink-800')}>{plainReason(r)}</div>
+      {k && <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[11.5px] text-ink-500"><span className="shrink-0 whitespace-nowrap rounded-md bg-white px-1.5 py-[0.5px] font-medium text-ink-600 ring-1 ring-inset ring-ink-200">{KIND_LABEL[k]}</span>{r.cause && <span className="truncate">{CATALOG[r.cause].code}</span>}</div>}
     </div>
   );
 }
@@ -203,19 +204,31 @@ function Attempts({ r }: { r: EventRow }) {
   );
 }
 
+const WHO_CHIP: Record<string, string> = {
+  'Your team': 'bg-accent-50 text-accent',
+  'Your developers': 'bg-violet-bg text-violet',
+  Leegality: 'bg-sky-bg text-sky',
+  "Signer's IT": 'bg-rose-bg text-rose',
+  None: 'bg-ink-100 text-ink-500',
+};
+
 function Row({ r, selected, onSelect, onOpen }: { r: EventRow; selected: boolean; onSelect: (v: boolean) => void; onOpen: () => void }) {
   const S = STREAM_META[r.stream];
+  const who = whoActs(r);
   return (
-    <tr tabIndex={0} onClick={onOpen} onKeyDown={(e) => e.key === 'Enter' && onOpen()} className={cx('cursor-pointer transition-colors', selected ? 'bg-accent-50/60' : 'hover:bg-ink-50/80')}>
-      <td className="pl-4 py-2" onClick={(e) => e.stopPropagation()}><Checkbox label={`Select ${r.irn}`} checked={selected} onChange={onSelect} /></td>
-      <td className="px-2 py-2 whitespace-nowrap tnum text-ink-600 text-[12.5px]">{fmtWhen(r.ts)}</td>
-      <td className="px-2 py-2 whitespace-nowrap"><span className="inline-flex items-center gap-1.5 text-ink-700"><S.Icon size={13} className="text-ink-400" />{r.stream === 'request' ? 'Request' : r.stream === 'callback' ? 'Callback' : 'Invite'}</span></td>
-      <td className="px-2 py-2 hidden lg:table-cell"><div className="text-ink-800 truncate max-w-[170px]">{WF[r.workflow].name}</div></td>
-      <td className="px-2 py-2"><div className="font-mono text-[12px] text-ink-900">{r.documentId ?? <span className="text-ink-400">not created</span>}</div><div className="font-mono text-[11px] text-ink-500">{r.irn}</div></td>
-      <td className="px-2 py-2"><StatusPill status={r.status} stream={r.stream} /></td>
-      <td className="px-2 py-2 max-w-[300px]"><Reason r={r} /></td>
-      <td className="px-2 py-2 text-right"><Attempts r={r} /></td>
-      <td className="px-2 pr-4 py-2 hidden xl:table-cell text-ink-600 whitespace-nowrap">{whoActs(r)}</td>
+    <tr tabIndex={0} onClick={onOpen} onKeyDown={(e) => e.key === 'Enter' && onOpen()}
+      className={cx('group cursor-pointer [&>td]:border-b [&>td]:border-ink-150 [&>td]:transition-colors', selected ? '[&>td]:bg-accent-50/70' : 'hover:[&>td]:bg-accent-50/35')}>
+      <td className="pl-3 py-2.5 first:rounded-l-xl" onClick={(e) => e.stopPropagation()}><Checkbox label={`Select ${r.irn}`} checked={selected} onChange={onSelect} /></td>
+      <td className="px-2 py-2.5 whitespace-nowrap tnum text-ink-600 text-[12.5px] truncate">{fmtWhen(r.ts)}</td>
+      <td className="px-2 py-2.5">
+        <span className={cx('inline-flex items-center gap-1 rounded-md px-1.5 py-[1px] text-[11.5px] font-semibold', S.chip)}><S.Icon size={11} strokeWidth={2.4} />{r.stream === 'request' ? 'Request' : r.stream === 'callback' ? 'Callback' : 'Invite'}</span>
+        <div className="mt-0.5 truncate text-[12px] text-ink-600">{WF[r.workflow].name}</div>
+      </td>
+      <td className="px-2 py-2.5"><div className="truncate font-medium tnum text-ink-900">{r.documentId ?? <span className="font-normal italic text-ink-400">not created</span>}</div><div className="truncate text-[11.5px] tnum text-ink-500">{r.irn}</div></td>
+      <td className="px-2 py-2.5"><StatusPill status={r.status} stream={r.stream} /></td>
+      <td className="px-2 py-2.5"><Reason r={r} /></td>
+      <td className="px-2 py-2.5 text-right pr-3 xl:pr-2"><Attempts r={r} /></td>
+      <td className="hidden xl:table-cell px-2 pr-3 py-2.5">{who === '—' ? <span className="text-ink-300">—</span> : <span className={cx('inline-block max-w-full truncate rounded-full px-2 py-[2px] text-[11.5px] font-semibold', WHO_CHIP[who] ?? 'bg-ink-100 text-ink-600')}>{who}</span>}</td>
     </tr>
   );
 }
@@ -320,7 +333,7 @@ function usePopover() {
 
 function ChipButton({ active, children, ...p }: { active: boolean; children: ReactNode; ref?: React.Ref<HTMLButtonElement> } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
-    <button {...p} className={cx('inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-[12.5px] font-medium transition-colors', active ? 'bg-ink-900 text-white' : 'bg-white text-ink-700 ring-1 ring-inset ring-ink-200 hover:ring-ink-300 hover:bg-ink-50')}>
+    <button {...p} className={cx('inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-[12.5px] font-medium transition-colors', active ? 'bg-accent text-white shadow-[0_4px_12px_-6px_rgb(59_63_182/0.7)]' : 'bg-white text-ink-700 ring-1 ring-inset ring-ink-200 hover:ring-accent/30 hover:bg-accent-50/40')}>
       {children}
     </button>
   );

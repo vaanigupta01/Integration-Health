@@ -19,11 +19,11 @@ import { navigate } from '../lib/router';
 import { useStore } from '../state/store';
 import { useUi } from '../state/ui';
 
-const STREAM_META: Record<Stream | 'speed', { label: string; Icon: typeof Send }> = {
-  request: { label: 'API requests', Icon: Send },
-  callback: { label: 'Callbacks', Icon: Webhook },
-  invite: { label: 'Invite delivery', Icon: Mail },
-  speed: { label: 'Speed', Icon: Gauge },
+const STREAM_META: Record<Stream | 'speed', { label: string; Icon: typeof Send; chip: string }> = {
+  request: { label: 'API requests', Icon: Send, chip: 'bg-accent-50 text-accent' },
+  callback: { label: 'Callbacks', Icon: Webhook, chip: 'bg-violet-bg text-violet' },
+  invite: { label: 'Invite delivery', Icon: Mail, chip: 'bg-teal-bg text-teal' },
+  speed: { label: 'Speed', Icon: Gauge, chip: 'bg-prog-bg text-prog' },
 };
 
 const RANGE_LABEL = { '24h': 'last 24 hours', '7d': 'last 7 days', '30d': 'last 30 days' } as const;
@@ -102,27 +102,27 @@ function Kpis() {
 
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3">
-      <Kpi label="API success rate" tone={rateTone(k.apiSuccessRate)} value={<AnimatedNumber value={k.apiSuccessRate * 100} format={(n) => `${n.toFixed(1)}%`} />}
+      <Kpi Icon={Send} hue="indigo" label="API success rate" tone={rateTone(k.apiSuccessRate)} value={<AnimatedNumber value={k.apiSuccessRate * 100} format={(n) => `${n.toFixed(1)}%`} />}
         sub={<>{num(k.reqFailed)} failed of {num(k.reqSucceeded + k.reqFailed)}{k.req.warnings && range === '24h' ? <><br /><span className="text-warn">{k.req.warnings} succeeded with warnings</span></> : null}</>}
         info={{ t: 'API success rate', d: 'Share of finished API requests that created a document. Succeeded ÷ (succeeded + failed); requests still processing are left out. Calls that succeeded with warnings count as succeeded, but are flagged.', why: 'A failed request means no document exists at all.' }}
         onClick={() => goTo({ stream: 'request', statuses: ['failed'] })} />
-      <Kpi label="Callback delivery" tone={rateTone(k.callbackRate)} value={<AnimatedNumber value={k.callbackRate * 100} format={(n) => `${n.toFixed(1)}%`} />}
+      <Kpi Icon={Webhook} hue="violet" label="Callback delivery" tone={rateTone(k.callbackRate)} value={<AnimatedNumber value={k.callbackRate * 100} format={(n) => `${n.toFixed(1)}%`} />}
         sub={<>{num(k.cbFailed)} not delivered of {num(k.cbTotal)}</>}
         info={{ t: 'Callback delivery', d: 'Share of webhook events your server accepted with a 2XX. Delivered ÷ total events. Leegality retries once immediately, after 1 h and after 3 more hours, then stops.', why: 'A failed callback means the document is signed but your system never heard.' }}
         onClick={() => goTo({ stream: 'callback', statuses: ['retrying', 'dropped'] })} />
-      <Kpi label="Invite delivery" tone={rateTone(k.inviteRate, 0.98)} value={<AnimatedNumber value={k.inviteRate * 100} format={(n) => `${n.toFixed(1)}%`} />}
+      <Kpi Icon={Mail} hue="teal" label="Invite delivery" tone={rateTone(k.inviteRate, 0.98)} value={<AnimatedNumber value={k.inviteRate * 100} format={(n) => `${n.toFixed(1)}%`} />}
         sub={<>{num(k.invFailed)} not delivered of {num(k.invTotal)}</>}
         info={{ t: 'Invite delivery', d: 'Share of email, SMS and WhatsApp invites and reminders confirmed delivered. Delivered ÷ sent, across all documents (today’s Notification Logs show this per document only).', why: '“Sent” is not “received”. Undelivered invites look like signers ignoring you.' }}
         onClick={() => goTo({ stream: 'invite', statuses: ['failed'] })} />
-      <Kpi hero={atRisk > 0} label="Documents at risk" tone={atRisk > 0 ? 'risk' : 'good'} value={<AnimatedNumber value={atRisk} />}
+      <Kpi Icon={FileWarning} hue={atRisk > 0 ? 'risk' : 'green'} hero={atRisk > 0} label="Documents at risk" tone={atRisk > 0 ? 'risk' : 'good'} value={<AnimatedNumber value={atRisk} />}
         sub={atRisk > 0 ? <>Signed, but your system was never told</> : sandbox ? 'Nothing at risk' : <span className="flex items-center gap-1"><CheckCircle2 size={12} />All signed documents reached you</span>}
         info={{ t: 'Documents at risk', d: 'Documents that are fully signed on Leegality whose completion callback failed (still retrying or dropped). Counted now, not per window.', why: 'These are the “missing transactions” ops find days later: a borrower signed, but the loan never moved.' }}
         onClick={() => goTo({ atRisk: true, stream: 'callback' })} cta={atRisk > 0 ? 'View documents' : undefined} />
-      <Kpi label="In progress" tone={p95 > 30 ? 'warn' : 'good'} value={<AnimatedNumber value={k.req.inProgress} />}
+      <Kpi Icon={Timer} hue="amber" label="In progress" tone={p95 > 30 ? 'warn' : 'good'} value={<AnimatedNumber value={k.req.inProgress} />}
         sub={<>p95 creation <b className="font-semibold text-ink-700">{Math.round(p95)}s</b> <span className="text-ink-400">(usually 6s)</span></>}
         info={{ t: 'In progress', d: 'Requests accepted but still being processed into documents, right now. p95 = 95% of documents in the last 24 h were created within this time.', why: 'Slow creation delays invites; requests stuck in progress should not be resent.' }}
         onClick={() => goTo({ stream: 'request', statuses: ['in_progress'] })} />
-      <Kpi label="Credit runway" tone={sandbox ? 'good' : runway < 3 ? 'warn' : 'good'} value={sandbox ? <span>Unlimited</span> : <>~<AnimatedNumber value={runway} format={(n) => n.toFixed(1)} /> <span className="text-[15px] font-medium text-ink-500">days</span></>}
+      <Kpi Icon={Coins} hue="green" label="Credit runway" tone={sandbox ? 'good' : runway < 3 ? 'warn' : 'good'} value={sandbox ? <span>Unlimited</span> : <>~<AnimatedNumber value={runway} format={(n) => n.toFixed(1)} /> <span className="font-sans text-[14px] font-medium tracking-normal text-ink-500">days</span></>}
         sub={sandbox ? 'Sandbox uses test credits' : <>{num(CREDITS.balance)} left · {num(CREDITS.reserved)} reserved by pending invites</>}
         info={{ t: 'Credit runway', d: `Balance ÷ average daily use over 7 days = ${num(CREDITS.balance)} ÷ ${num(avgDailyCreditUse())} = ${runway.toFixed(2)} days. Credits are reserved when an invite is sent and debited on signing.`, why: 'Running out stops every new request; it happened yesterday at 16:05.' }}
         onClick={() => navigate('alerts')} cta={sandbox ? undefined : 'Alert under 3 days'} />
@@ -138,20 +138,39 @@ const TONE: Record<Tone, { dot: string; text: string; label: string }> = {
   risk: { dot: 'bg-risk', text: 'text-risk', label: 'Act now' },
 };
 
-function Kpi({ label, value, sub, info, tone, hero, onClick, cta }: { label: string; value: React.ReactNode; sub: React.ReactNode; info: { t: string; d: string; why: string }; tone: Tone; hero?: boolean; onClick?: () => void; cta?: string }) {
+const HUE = {
+  indigo: 'bg-accent-50 text-accent ring-accent/15',
+  violet: 'bg-violet-bg text-violet ring-violet/15',
+  teal: 'bg-teal-bg text-teal ring-teal/15',
+  risk: 'bg-risk text-white ring-risk/30',
+  amber: 'bg-prog-bg text-prog ring-prog/15',
+  green: 'bg-ok-bg text-ok ring-ok/15',
+} as const;
+const TONE_PILL: Record<Tone, string> = {
+  good: 'bg-ok-bg text-ok',
+  warn: 'bg-prog-bg text-prog',
+  bad: 'bg-fail-bg text-fail',
+  risk: 'bg-risk text-white',
+};
+
+function Kpi({ label, value, sub, info, tone, hero, onClick, cta, Icon, hue }: { label: string; value: React.ReactNode; sub: React.ReactNode; info: { t: string; d: string; why: string }; tone: Tone; hero?: boolean; onClick?: () => void; cta?: string; Icon: typeof Send; hue: keyof typeof HUE }) {
   const t = TONE[tone];
   return (
-    <div className={cx('group relative flex flex-col rounded-2xl p-3.5 xl:p-4 pb-3.5 transition-shadow min-w-0', hero ? 'bg-gradient-to-b from-[#fff5f3] to-white shadow-[0_0_0_1px_rgb(142_26_18/0.22),0_6px_20px_-8px_rgb(142_26_18/0.25)]' : 'card hover:shadow-[0_0_0_1px_rgb(16_18_27/0.1),0_4px_12px_-4px_rgb(16_18_27/0.08)]')}>
-      <div className="flex items-center gap-1.5 min-w-0">
-        <span className={cx('text-[12.5px] font-medium whitespace-nowrap truncate', hero ? 'text-risk' : 'text-ink-600')}>{label}</span>
+    <div className={cx('@container group relative flex flex-col rounded-[18px] p-4 transition-all duration-200 min-w-0 hover:-translate-y-[1px]',
+      hero ? 'bg-gradient-to-br from-[#fff1ee] via-white to-[#fff7f5] shadow-[0_0_0_1px_rgb(142_26_18/0.2),0_10px_28px_-12px_rgb(142_26_18/0.35)]' : 'card hover:shadow-[0_0_0_1px_rgb(59_63_182/0.14),0_10px_24px_-12px_rgb(31_33_84/0.18)]')}>
+      <div className="flex items-center justify-between gap-2">
+        <span className={cx('grid size-8 shrink-0 place-items-center rounded-[10px] ring-1 ring-inset', HUE[hue])}><Icon size={16} strokeWidth={2.2} /></span>
+        <span className={cx('flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-[2px] text-[11px] font-semibold', TONE_PILL[tone])}><span className={cx('size-1.5 rounded-full', tone === 'risk' ? 'bg-white' : t.dot)} />{t.label}</span>
+      </div>
+      <div className="mt-3 flex items-center gap-1.5 min-w-0">
+        <span className={cx('text-[12.5px] font-medium leading-tight', hero ? 'text-risk' : 'text-ink-600')}>{label}</span>
         <InfoTip title={info.t}><span className="block">{info.d}</span><span className="mt-1.5 block text-white/65">Why it matters: {info.why}</span></InfoTip>
       </div>
-      <button onClick={onClick} className="mt-2 flex items-end justify-between gap-2 text-left after:absolute after:inset-0 after:content-[''] focus-visible:outline-none" aria-label={`${label}: open in Activity`}>
-        <span className={cx('block font-semibold tracking-[-0.025em] tnum leading-none whitespace-nowrap', hero ? 'text-[34px] text-risk' : 'text-[28px] xl:text-[26px] 2xl:text-[28px] text-ink-900')}>{value}</span>
-        <span className={cx('mb-[2px] flex shrink-0 items-center gap-1 text-[11px] font-medium', t.text)}><span className={cx('size-1.5 rounded-full', t.dot)} />{t.label}</span>
+      <button onClick={onClick} className="mt-1.5 text-left after:absolute after:inset-0 after:content-[''] focus-visible:outline-none" aria-label={`${label}: open details`}>
+        <span className={cx('block font-display font-bold tracking-[-0.03em] tnum leading-none whitespace-nowrap', hero ? 'text-[30px] @min-[200px]:text-[36px] text-risk' : 'text-[24px] @min-[200px]:text-[29px] text-ink-900')}>{value}</span>
       </button>
       <div className="mt-2 text-[12px] leading-snug text-ink-500">{sub}</div>
-      {cta && <div className={cx('mt-2.5 flex items-center gap-1 text-[12px] font-medium', hero ? 'text-risk' : 'text-accent')}>{cta}<ArrowUpRight size={12} className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" /></div>}
+      {cta && <div className={cx('mt-auto pt-2.5 flex items-center gap-1 text-[12px] font-semibold', hero ? 'text-risk' : 'text-accent')}>{cta}<ArrowUpRight size={12} className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" /></div>}
     </div>
   );
 }
@@ -187,6 +206,8 @@ function IssuesPanel() {
   );
 }
 
+const SEV_BAR = { Critical: 'bg-risk', High: 'bg-fail-fill', Medium: 'bg-prog-fill', Low: 'bg-ink-300' } as const;
+
 function IssueRow({ issue }: { issue: LiveIssue }) {
   const { openIssue } = useUi();
   const { prod } = useStore();
@@ -195,23 +216,24 @@ function IssueRow({ issue }: { issue: LiveIssue }) {
   return (
     <motion.div layout="position" transition={{ duration: 0.3 }}
       role="button" tabIndex={0} onClick={() => openIssue(issue.id)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openIssue(issue.id); } }}
-      className={cx('group relative grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_auto] gap-3 px-4 md:px-5 py-3.5 cursor-pointer transition-colors hover:bg-ink-50/70 focus-visible:bg-ink-50', issue.severity === 'Critical' && !issue.resolved && 'bg-gradient-to-r from-risk-bg/40 to-transparent')}>
-      {issue.severity === 'Critical' && !issue.resolved && <span className="absolute left-0 top-0 h-full w-[3px] bg-risk" />}
+      className={cx('group relative grid grid-cols-[auto_minmax(0,1fr)] lg:grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3.5 gap-y-3 px-4 md:px-5 py-3.5 cursor-pointer transition-colors hover:bg-accent-50/40 focus-visible:bg-accent-50/50', issue.severity === 'Critical' && !issue.resolved && 'bg-gradient-to-r from-risk-bg/50 via-risk-bg/10 to-transparent')}>
+      {!issue.resolved && <span className={cx('absolute left-0 top-3 bottom-3 w-[3px] rounded-r-full', SEV_BAR[issue.severity])} />}
+      <span className={cx('grid size-9 place-items-center rounded-xl self-start', issue.resolved ? 'bg-ok-bg text-ok' : S.chip)}>{issue.resolved ? <CheckCircle2 size={17} /> : <S.Icon size={17} />}</span>
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
           {issue.resolved ? <span className="inline-flex items-center gap-1 rounded-md bg-ok-bg px-1.5 py-[1px] text-[11px] font-semibold uppercase tracking-[0.04em] text-ok"><CheckCircle2 size={11} />Resolved</span> : <SeverityTag severity={issue.severity} />}
-          <span className={cx('text-[14px] font-semibold', issue.resolved ? 'text-ink-500' : 'text-ink-900')}>{issue.title}</span>
+          <span className={cx('font-display text-[14.5px] font-semibold tracking-[-0.005em]', issue.resolved ? 'text-ink-500' : 'text-ink-900')}>{issue.title}</span>
         </div>
         <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-ink-500">
-          <span className="flex items-center gap-1"><S.Icon size={12} />{S.label}</span>
-          <span className="rounded bg-ink-100 px-1.5 py-[1px] text-[11px] font-medium text-ink-600">{KIND_LABEL[issue.kind]}</span>
+          <span className={cx('rounded-md px-1.5 py-[1px] text-[11px] font-semibold', S.chip)}>{S.label}</span>
+          <span className="rounded-md bg-white px-1.5 py-[1px] text-[11px] font-medium text-ink-600 ring-1 ring-inset ring-ink-200">{KIND_LABEL[issue.kind]}</span>
           <span className="tnum"><b className={cx('font-semibold', issue.resolved ? 'text-ink-500' : 'text-ink-800')}><AnimatedNumber value={issue.open} /></b> {issue.affectedLabel}{issue.id === 'ISS-1' && !issue.resolved ? <> · <b className="font-semibold text-risk">{atRisk} documents at risk</b></> : null}</span>
           <span>Who acts: <span className="font-medium text-ink-700">{issue.who}</span></span>
           {!issue.resolved && issue.baseStatus !== 'Open' && <span className="text-ink-600">· {issue.status}</span>}
           <span className="hidden md:inline text-ink-400">· Detected {fmtTime(issue.detectedAt)}</span>
         </div>
       </div>
-      {!issue.resolved && <div className="flex items-center lg:justify-end" onClick={(e) => e.stopPropagation()}><IssueActions issue={issue} compact onlyPrimary /></div>}
+      {!issue.resolved && <div className="col-span-2 lg:col-span-1 flex items-center lg:justify-end pl-[50px] lg:pl-0" onClick={(e) => e.stopPropagation()}><IssueActions issue={issue} compact onlyPrimary /></div>}
     </motion.div>
   );
 }
@@ -232,7 +254,7 @@ function VolumeChart() {
     <section className="card p-4 md:p-5 min-w-0" aria-labelledby="vol-h">
       <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
         <div>
-          <h2 id="vol-h" className="text-[14.5px] font-semibold">Volume {range === '24h' ? 'per hour' : 'per day'}</h2>
+          <h2 id="vol-h" className="font-display text-[15.5px] font-bold tracking-[-0.01em]">Volume {range === '24h' ? 'per hour' : 'per day'}</h2>
           <p className="text-[12.5px] text-ink-500">{range === '24h' ? 'Last 24 hours, IST' : `${RANGE_LABEL[range]}; older days are aggregates`}</p>
         </div>
         <Segmented size="sm" label="Stream" value={stream} onChange={setStream} options={[{ value: 'request', label: 'Requests' }, { value: 'callback', label: 'Callbacks' }, { value: 'invite', label: 'Invites' }]} />
@@ -245,7 +267,7 @@ function VolumeChart() {
           <AIBadge prod="Compares every stream and workflow against its own 7-day baseline per hour, and flags anything over 5×." />
         </button>
       )}
-      <div className="h-[300px] -ml-2" role="img" aria-label={`Stacked bar chart of ${stream} volume`}>
+      <div className="h-[340px] -ml-2" role="img" aria-label={`Stacked bar chart of ${stream} volume`}>
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={data} barCategoryGap={range === '24h' ? '18%' : '22%'} margin={{ top: 8, right: 4, bottom: 0, left: 0 }}>
             <CartesianGrid vertical={false} stroke="#eceef1" />
@@ -297,7 +319,7 @@ function FailuresByCause() {
   return (
     <section className="card p-4 md:p-5 min-w-0" aria-labelledby="fbc-h">
       <div className="mb-3">
-        <h2 id="fbc-h" className="text-[14.5px] font-semibold">Failures by cause</h2>
+        <h2 id="fbc-h" className="font-display text-[15.5px] font-bold tracking-[-0.01em]">Failures by cause</h2>
         <p className="text-[12.5px] text-ink-500">{total ? <>{num(total)} open failures · click a bar to see the rows</> : 'No open failures'}</p>
       </div>
       {total === 0 && <div className="grid h-[200px] place-items-center text-[13px] text-ink-500"><span className="flex items-center gap-2"><CheckCircle2 size={16} className="text-ok" />Nothing failing</span></div>}
@@ -309,7 +331,7 @@ function FailuresByCause() {
               <button onClick={() => navigate('activity', filtersToParams({ causes: [r.cause], statuses: r.entry.stream === 'callback' ? ['retrying', 'dropped'] : ['failed'] }))}
                 className="group w-full rounded-lg px-2 py-1.5 -mx-2 text-left hover:bg-ink-50 transition-colors">
                 <div className="flex items-center gap-2 text-[12.5px]">
-                  <S.Icon size={12} className="text-ink-400 shrink-0" aria-label={S.label} />
+                  <span className={cx('grid size-5 shrink-0 place-items-center rounded-md', S.chip)} aria-label={S.label}><S.Icon size={11} /></span>
                   <span className="truncate text-ink-800 font-medium">{r.entry.short}</span>
                   <span className="ml-auto tnum font-semibold text-ink-900">{num(r.count)}</span>
                 </div>
@@ -326,42 +348,68 @@ function FailuresByCause() {
 }
 
 // ---------------------------------------------------------------- Workflow table
+const WF_AVATAR: Record<string, string> = {
+  retail_loan: 'from-[#6c63ff] to-[#3b3fb6]',
+  dealer: 'from-[#f472b6] to-[#d63f78]',
+  offer_letter: 'from-[#2dd4bf] to-[#0f8f86]',
+  vendor_nda: 'from-[#60a5fa] to-[#2f7fd8]',
+};
+
+function RateCell({ r, threshold = 0.95 }: { r: number; threshold?: number }) {
+  const bad = r < threshold, warn = !bad && r < 0.985;
+  return (
+    <div className="flex items-center justify-end gap-2.5">
+      <span className="hidden lg:block h-1.5 w-16 overflow-hidden rounded-full bg-ink-100">
+        <span className={cx('block h-full rounded-full', bad ? 'bg-fail-fill' : warn ? 'bg-prog-fill' : 'bg-ok-fill')} style={{ width: `${Math.min(1, Math.max(0.04, (r - 0.8) / 0.2)) * 100}%` }} />
+      </span>
+      <span className={cx('tnum w-[52px] text-right', bad ? 'font-semibold text-fail' : 'text-ink-800')}>{pct(r)}</span>
+    </div>
+  );
+}
+
 function WorkflowTable() {
   const { ds } = useStore();
   const rows = useMemo(() => workflowHealth(ds.rows), [ds.rows]);
+  const pill = { bad: 'bg-fail-bg text-fail', warn: 'bg-prog-bg text-prog', good: 'bg-ok-bg text-ok' } as const;
   const dot = { bad: 'bg-fail', warn: 'bg-prog-fill', good: 'bg-ok' } as const;
   const word = { bad: 'Degraded', warn: 'Watch', good: 'Healthy' } as const;
   return (
     <section className="mt-6 card overflow-hidden" aria-labelledby="wf-h">
-      <div className="px-4 md:px-5 pt-4 pb-3">
-        <h2 id="wf-h" className="text-[14.5px] font-semibold">Health by workflow</h2>
+      <div className="px-4 md:px-5 pt-4 pb-3.5">
+        <h2 id="wf-h" className="font-display text-[15.5px] font-bold tracking-[-0.01em]">Health by workflow</h2>
         <p className="text-[12.5px] text-ink-500">Last 24 hours · click a workflow to see its events</p>
       </div>
-      <div className="overflow-x-auto">
-        <table className="w-full text-[13px]">
+      <div className="px-2 md:px-3 pb-3">
+        <table className="w-full text-[13px] border-separate border-spacing-0">
           <thead>
-            <tr className="border-y border-ink-150 bg-ink-50/70 text-left text-[11.5px] font-medium uppercase tracking-[0.04em] text-ink-500">
-              <th className="px-4 md:px-5 py-2 font-medium">Workflow</th>
-              <th className="px-3 py-2 font-medium hidden sm:table-cell">Department</th>
-              <th className="px-3 py-2 font-medium text-right">API success</th>
-              <th className="px-3 py-2 font-medium text-right hidden md:table-cell">Callbacks</th>
-              <th className="px-3 py-2 font-medium text-right hidden md:table-cell">Invites</th>
-              <th className="px-3 py-2 font-medium text-right">Failures</th>
-              <th className="px-3 py-2 font-medium text-right">At risk</th>
-              <th className="px-4 md:px-5 py-2 font-medium hidden sm:table-cell">Status</th>
+            <tr className="font-display text-left text-[12px] font-semibold text-ink-500">
+              <th className="rounded-l-xl bg-gradient-to-r from-accent-50 to-[#f6f4ff] px-3 py-2.5 font-semibold">Workflow</th>
+              <th className="bg-[#f6f4ff] px-3 py-2.5 font-semibold hidden sm:table-cell">Department</th>
+              <th className="bg-[#f6f4ff] px-3 py-2.5 font-semibold text-right">API success</th>
+              <th className="bg-[#f6f4ff] px-3 py-2.5 font-semibold text-right hidden md:table-cell">Callbacks</th>
+              <th className="bg-[#f6f4ff] px-3 py-2.5 font-semibold text-right hidden md:table-cell">Invites</th>
+              <th className="bg-[#f6f4ff] px-3 py-2.5 font-semibold text-right">Failures</th>
+              <th className="bg-[#f7f2fd] px-3 py-2.5 font-semibold text-right">At risk</th>
+              <th className="rounded-r-xl bg-gradient-to-r from-[#f7f2fd] to-[#fdf2f8] px-3 py-2.5 font-semibold hidden sm:table-cell">Status</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-ink-150">
+          <tbody>
             {rows.map((r) => (
-              <tr key={r.workflow.id} tabIndex={0} onClick={() => navigate('activity', filtersToParams({ workflows: [r.workflow.id] }))} onKeyDown={(e) => e.key === 'Enter' && navigate('activity', filtersToParams({ workflows: [r.workflow.id] }))} className="cursor-pointer hover:bg-ink-50/70 transition-colors">
-                <td className="px-4 md:px-5 py-2.5"><div className="flex items-center gap-2 font-medium text-ink-900"><span className={cx('size-2 rounded-full sm:hidden', dot[r.tone])} />{r.workflow.name}</div><div className="font-mono text-[11px] text-ink-400">{r.workflow.profileId}</div></td>
-                <td className="px-3 py-2.5 text-ink-600 hidden sm:table-cell">{r.workflow.department}</td>
-                <td className={cx('px-3 py-2.5 text-right tnum', r.successRate < 0.95 ? 'text-fail font-semibold' : 'text-ink-800')}>{pct(r.successRate)}</td>
-                <td className={cx('px-3 py-2.5 text-right tnum hidden md:table-cell', r.callbackRate < 0.95 ? 'text-fail font-semibold' : 'text-ink-800')}>{pct(r.callbackRate)}</td>
-                <td className={cx('px-3 py-2.5 text-right tnum hidden md:table-cell', r.inviteRate < 0.95 ? 'text-fail font-semibold' : 'text-ink-800')}>{pct(r.inviteRate)}</td>
-                <td className="px-3 py-2.5 text-right tnum text-ink-800">{num(r.failures)}</td>
-                <td className={cx('px-3 py-2.5 text-right tnum', r.atRisk ? 'font-semibold text-risk' : 'text-ink-400')}>{r.atRisk || '—'}</td>
-                <td className="px-4 md:px-5 py-2.5 hidden sm:table-cell"><span className="inline-flex items-center gap-1.5 text-[12.5px] text-ink-700"><span className={cx('size-2 rounded-full', dot[r.tone])} />{word[r.tone]}</span></td>
+              <tr key={r.workflow.id} tabIndex={0} onClick={() => navigate('activity', filtersToParams({ workflows: [r.workflow.id] }))} onKeyDown={(e) => e.key === 'Enter' && navigate('activity', filtersToParams({ workflows: [r.workflow.id] }))}
+                className="group cursor-pointer [&>td]:border-b [&>td]:border-ink-150 last:[&>td]:border-0 [&>td]:transition-colors hover:[&>td]:bg-accent-50/40">
+                <td className="px-3 py-3 first:rounded-l-xl">
+                  <div className="flex items-center gap-3">
+                    <span className={cx('grid size-8 shrink-0 place-items-center rounded-[10px] bg-gradient-to-br font-display text-[11.5px] font-bold text-white', WF_AVATAR[r.workflow.id])}>{r.workflow.name.split(' ').map((w) => w[0]).join('').slice(0, 2)}</span>
+                    <div className="min-w-0"><div className="font-semibold text-ink-900 truncate">{r.workflow.name}</div><div className="text-[11.5px] text-ink-400">profileId {r.workflow.profileId}</div></div>
+                  </div>
+                </td>
+                <td className="px-3 py-3 text-ink-600 hidden sm:table-cell">{r.workflow.department}</td>
+                <td className="px-3 py-3"><RateCell r={r.successRate} /></td>
+                <td className="px-3 py-3 hidden md:table-cell"><RateCell r={r.callbackRate} /></td>
+                <td className="px-3 py-3 hidden md:table-cell"><RateCell r={r.inviteRate} /></td>
+                <td className="px-3 py-3 text-right tnum font-medium text-ink-800">{num(r.failures)}</td>
+                <td className="px-3 py-3 text-right tnum">{r.atRisk ? <span className="rounded-full bg-risk px-2 py-[2px] text-[12px] font-bold text-white">{r.atRisk}</span> : <span className="text-ink-300">—</span>}</td>
+                <td className="px-3 py-3 hidden sm:table-cell"><span className={cx('inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-[3px] text-[12px] font-semibold', pill[r.tone])}><span className={cx('size-1.5 rounded-full', dot[r.tone])} />{word[r.tone]}</span></td>
               </tr>
             ))}
           </tbody>
